@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turing Machine untuk Semua Orang</title>
+<meta name="description" content="Penjelasan Turing Machine untuk orang awam: cara kerja, simulator interaktif, decidable vs recognizable, dan Turing Test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f17;
+  --bg2:#111826;
+  --card:#151d2c;
+  --line:#243049;
+  --text:#e6eaf2;
+  --muted:#9aa6bd;
+  --amber:#ffb454;
+  --cyan:#5ee6d0;
+  --green:#6ee7a0;
+  --red:#ff7a8a;
+  --font:'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+  line-height:1.7;font-size:17px;
+  background-image:radial-gradient(900px 500px at 80% -10%,rgba(94,230,208,.07),transparent 60%),
+                   radial-gradient(700px 400px at 0% 10%,rgba(255,180,84,.06),transparent 60%);
+}
+a{color:var(--cyan)}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+section{padding:72px 0 8px;scroll-margin-top:56px}
+h1,h2,h3{line-height:1.2;margin:0 0 .6em}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.01em}
+h3{font-size:1.1rem}
+.eyebrow{font-family:var(--mono);font-size:.78rem;color:var(--amber);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;display:block}
+p{margin:0 0 1em;color:#cfd6e4}
+.muted{color:var(--muted)}
+code,.mono{font-family:var(--mono)}
+code{background:#0e1522;border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:.88em;color:var(--amber)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(11,15,23,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:10px 20px;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{color:var(--muted);text-decoration:none;font-size:.88rem;padding:6px 12px;border-radius:999px;white-space:nowrap}
+nav a:hover{color:var(--text);background:var(--card)}
+nav a.brand{color:var(--amber);font-family:var(--mono);font-weight:700;margin-right:6px}
+
+/* hero */
+.hero{padding:84px 0 24px}
+.hero p.lead{font-size:1.2rem;max-width:640px;color:var(--muted)}
+.hl{color:var(--amber)}
+.tape{display:flex;gap:6px;margin:34px 0 8px;overflow:hidden}
+.cell{
+  flex:0 0 auto;width:52px;height:60px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--card);display:grid;place-items:center;font-family:var(--mono);font-size:1.4rem;font-weight:700;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.cell.blank{color:#3b4866}
+.cell.head{border-color:var(--amber);background:rgba(255,180,84,.12);color:var(--amber);transform:translateY(-3px)}
+.cell.flash{animation:flash .5s}
+@keyframes flash{0%{background:rgba(94,230,208,.45)}100%{}}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{
+  font-family:var(--font);font-size:.95rem;font-weight:500;cursor:pointer;
+  background:var(--card);color:var(--text);border:1px solid var(--line);padding:10px 18px;border-radius:10px;
+  text-decoration:none;display:inline-block;transition:border-color .15s,transform .15s,background .15s;
+}
+.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--amber);color:#1a1205;border-color:var(--amber);font-weight:700}
+.btn.primary:hover{border-color:#fff}
+
+/* cards & grids */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:20px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin-bottom:.4em}
+.card p{margin:0;font-size:.95rem;color:var(--muted)}
+.card .ico{font-family:var(--mono);font-size:1.5rem;color:var(--amber);display:block;margin-bottom:6px}
+.callout{border-left:3px solid var(--cyan);background:rgba(94,230,208,.06);padding:14px 18px;border-radius:0 12px 12px 0;margin:22px 0}
+.callout p{margin:0}
+.callout strong{color:var(--cyan)}
+.callout.warn{border-color:var(--amber);background:rgba(255,180,84,.07)}
+.callout.warn strong{color:var(--amber)}
+
+.analogy{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:18px 0}
+.analogy .card{border-style:dashed}
+
+/* steps */
+.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0}
+.steps li{counter-increment:s;position:relative;padding:4px 0 18px 54px}
+.steps li::before{
+  content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:#1a1205;background:var(--amber)
+}
+.steps li::after{content:"";position:absolute;left:17px;top:40px;bottom:2px;width:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps b{color:var(--text)}
+
+/* simulator */
+.sim{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;margin:24px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{
+  font-family:var(--font);font-size:.88rem;cursor:pointer;background:transparent;color:var(--muted);
+  border:1px solid var(--line);padding:7px 14px;border-radius:999px
+}
+.tab[aria-selected="true"]{background:var(--cyan);color:#06211c;border-color:var(--cyan);font-weight:700}
+.sim .desc{font-size:.95rem;color:var(--muted);margin-bottom:10px;min-height:3.2em}
+.sim .tape{justify-content:center;margin:26px 0 4px}
+.ptr{text-align:center;color:var(--amber);font-family:var(--mono);font-size:.8rem;margin-bottom:14px;letter-spacing:.1em}
+.hud{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:.85rem;color:var(--muted)}
+.pill b{font-family:var(--mono);color:var(--text);margin-left:4px}
+.status{flex:1 1 220px}
+.status b.ok{color:var(--green)} .status b.no{color:var(--red)} .status b.lim{color:var(--amber)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.controls input[type=text]{
+  font-family:var(--mono);background:#0b121e;color:var(--text);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;width:200px;font-size:1rem;letter-spacing:.15em
+}
+.controls input[type=text]:focus,.btn:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.controls label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{accent-color:var(--amber)}
+.rules-wrap{margin-top:18px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:.88rem}
+th,td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:400;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+tr.active td{background:rgba(255,180,84,.14);color:var(--amber)}
+tr.active td:first-child{border-left:3px solid var(--amber)}
+.note{font-size:.85rem;color:var(--muted);margin-top:10px}
+
+/* compare */
+.compare{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:20px 0}
+.compare .card{padding:22px}
+.compare .tag{font-family:var(--mono);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+.compare .a .tag{color:var(--green)} .compare .b .tag{color:var(--amber)}
+.compare ul{padding-left:18px;margin:10px 0 0;color:var(--muted);font-size:.95rem}
+.venn{display:grid;place-items:center;margin:26px 0}
+.venn .outer{
+  width:min(100%,520px);border:1.5px solid var(--amber);border-radius:24px;padding:22px 22px 26px;
+  background:rgba(255,180,84,.05);text-align:center
+}
+.venn .inner{
+  width:62%;margin:14px auto 0;border:1.5px solid var(--green);border-radius:18px;padding:18px 12px;
+  background:rgba(110,231,160,.07)
+}
+.venn small{display:block;color:var(--muted);font-size:.82rem;margin-top:4px}
+.venn strong{font-size:1rem}
+
+/* turing test */
+.tt{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:24px 0}
+.tt .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.tt .box .big{font-size:2rem;display:block}
+.tt .side{display:grid;gap:10px}
+.tt .arrow{font-family:var(--mono);color:var(--amber);font-size:1.4rem}
+@media(max-width:620px){.tt{grid-template-columns:1fr}.tt .arrow{transform:rotate(90deg);text-align:center}}
+.chat{background:#0b121e;border:1px solid var(--line);border-radius:14px;padding:14px;margin:20px 0;font-size:.95rem}
+.chat div{margin-bottom:8px}
+.chat .who{font-family:var(--mono);color:var(--amber);font-size:.78rem;margin-right:6px}
+.chat .who.c{color:var(--cyan)}
+
+/* quiz */
+.quiz{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;margin:24px 0}
+.qbox{margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.qbox:last-of-type{border-bottom:none}
+.qbox p.q{font-weight:700;color:var(--text);margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{
+  text-align:left;font-family:var(--font);font-size:.95rem;cursor:pointer;color:var(--text);
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px
+}
+.opt:hover:not(:disabled){border-color:var(--cyan)}
+.opt.right{border-color:var(--green);background:rgba(110,231,160,.12)}
+.opt.wrong{border-color:var(--red);background:rgba(255,122,138,.1)}
+.explain{font-size:.9rem;color:var(--muted);margin-top:8px;display:none}
+.score{font-family:var(--mono);color:var(--amber)}
+
+footer{margin-top:90px;border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+}
+@media(max-width:560px){
+  body{font-size:16px}
+  .cell{width:38px;height:46px;font-size:1.1rem}
+  .tape{gap:4px}
+}
+</style>
+</head>
+<body>
+
+<nav aria-label="Navigasi bagian">
+  <div class="wrap">
+    <a class="brand" href="#atas">TM://</a>
+    <a href="#video">Video</a>
+    <a href="#pengertian">Pengertian</a>
+    <a href="#komponen">Komponen</a>
+    <a href="#cara-kerja">Cara Kerja</a>
+    <a href="#simulator">Simulator</a>
+    <a href="#pentingnya">Kenapa Penting</a>
+    <a href="#decidable">Decidable vs Recognizable</a>
+    <a href="#turing-test">Turing Test</a>
+    <a href="#kuis">Kuis</a>
+  </div>
+</nav>
+
+<header class="hero" id="atas">
+  <div class="wrap">
+    <span class="eyebrow">Ilmu komputer, versi mudah</span>
+    <h1>Mesin sederhana yang bisa menghitung <span class="hl">apa saja</span>.</h1>
+    <p class="lead">Turing Machine adalah "komputer" paling dasar yang pernah dibayangkan: selembar pita panjang, satu kepala pembaca, dan sebuah buku aturan. Dari situ lahir cara kita memahami apa itu komputer.</p>
+    <div class="tape" id="heroTape" aria-hidden="true"></div>
+    <div class="cta">
+      <a class="btn primary" href="#simulator">Coba simulatornya</a>
+      <a class="btn" href="#pengertian">Mulai dari dasar</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- VIDEO -->
+<section id="video">
+  <span class="eyebrow">Video penjelasan</span>
+  <h2>Tonton versi animasinya</h2>
+  <p>Kalau lebih suka menonton daripada membaca, video singkat (sekitar 8 menit) ini merangkum seluruh isi halaman: apa itu Turing Machine, cara kerjanya, decidable vs recognizable, sampai Turing Test.</p>
+  <video controls preload="metadata" playsinline style="width:100%;border-radius:14px;border:1px solid var(--line, #2a3150);background:#000;margin-top:8px">
+    <source src="video.mp4" type="video/mp4">
+    Browser kamu tidak mendukung pemutar video.
+  </video>
+</section>
+
+<!-- PENGERTIAN -->
+<section id="pengertian">
+  <span class="eyebrow">01 / Pengertian</span>
+  <h2>Apa itu Turing Machine?</h2>
+  <p>Turing Machine adalah <b>model matematika</b> dari sebuah mesin hitung. Alan Turing, matematikawan asal Inggris, memperkenalkannya pada tahun 1936. Waktu itu komputer modern belum ada. Turing ingin menjawab pertanyaan yang kedengarannya sederhana: <i>apa sebenarnya arti "bisa dihitung"?</i></p>
+  <p>Jawabannya berupa mesin imajiner yang sangat polos. Ia hanya bisa membaca satu simbol, menulis satu simbol, lalu bergeser satu langkah ke kiri atau kanan. Meski begitu, mesin ini bisa menjalankan prosedur apa pun yang bisa kita sebut algoritma.</p>
+
+  <div class="analogy">
+    <div class="card"><span class="ico">📜</span><h3>Pita = kertas tak terbatas</h3><p>Bayangkan gulungan kertas yang panjangnya tak ada habisnya, berisi kotak-kotak kecil yang masing-masing memuat satu simbol.</p></div>
+    <div class="card"><span class="ico">✏️</span><h3>Kepala = pensil + penghapus</h3><p>Pada satu waktu, ia hanya melihat satu kotak. Ia bisa menghapus atau menulis di kotak itu, lalu pindah ke kotak sebelahnya.</p></div>
+    <div class="card"><span class="ico">📖</span><h3>Aturan = buku panduan</h3><p>"Kalau kamu sedang dalam kondisi A dan melihat simbol 1, tulis 0 lalu geser ke kanan." Mesin hanya mengikuti buku itu, tanpa berpikir.</p></div>
+  </div>
+
+  <div class="callout">
+    <p><strong>Intinya:</strong> Turing Machine bukan benda yang dibangun di pabrik. Ia adalah <i>ide</i>, alat berpikir untuk membahas apa yang bisa dan tidak bisa dilakukan komputer.</p>
+  </div>
+</section>
+
+<!-- KOMPONEN -->
+<section id="komponen">
+  <span class="eyebrow">02 / Komponen</span>
+  <h2>Empat bagian penyusunnya</h2>
+  <div class="grid">
+    <div class="card"><span class="ico">▭▭▭</span><h3>Pita (tape)</h3><p>Deretan kotak yang berisi simbol. Kotak kosong ditandai <code>⊔</code>. Pita dianggap tak terbatas ke kanan (dan kiri).</p></div>
+    <div class="card"><span class="ico">▼</span><h3>Kepala (head)</h3><p>Membaca dan menulis tepat satu kotak, lalu bergerak <code>L</code> (kiri), <code>R</code> (kanan), atau diam.</p></div>
+    <div class="card"><span class="ico">q</span><h3>Status (state)</h3><p>"Suasana hati" mesin saat ini, misalnya <code>q0</code>, <code>q1</code>. Mesin selalu berada tepat di satu status.</p></div>
+    <div class="card"><span class="ico">δ</span><h3>Tabel aturan</h3><p>Daftar instruksi: untuk setiap pasangan (status, simbol), apa yang ditulis, ke mana bergerak, dan status berikutnya.</p></div>
+  </div>
+  <p>Ada dua status khusus: <b>accept</b> (mesin berhenti dan menerima) dan <b>reject</b> (mesin berhenti dan menolak). Begitu mesin mencapai salah satunya, ia berhenti.</p>
+  <details class="card" style="margin-top:14px">
+    <summary style="cursor:pointer;font-weight:700">Untuk yang penasaran: definisi formalnya</summary>
+    <p style="margin-top:12px">Secara matematis, Turing Machine ditulis sebagai tujuh serangkai <code>(Q, Σ, Γ, δ, q₀, q_accept, q_reject)</code>: himpunan status, alfabet input, alfabet pita, fungsi transisi, status awal, status terima, dan status tolak. Kamu tidak perlu menghafalnya untuk memahami ide dasarnya.</p>
+  </details>
+</section>
+
+<!-- CARA KERJA -->
+<section id="cara-kerja">
+  <span class="eyebrow">03 / Cara kerja</span>
+  <h2>Satu langkah demi satu langkah</h2>
+  <p>Seluruh pekerjaan mesin hanyalah pengulangan dari siklus yang sama:</p>
+  <ol class="steps">
+    <li><b>Baca.</b> Kepala melihat simbol pada kotak tempat ia berdiri.</li>
+    <li><b>Cari aturan.</b> Mesin mencocokkan <i>status saat ini</i> dan <i>simbol yang terbaca</i> dengan baris di tabel aturan.</li>
+    <li><b>Tulis.</b> Simbol di kotak itu diganti sesuai aturan (boleh sama dengan sebelumnya).</li>
+    <li><b>Geser.</b> Kepala pindah satu kotak ke kiri atau kanan, atau diam di tempat.</li>
+    <li><b>Ganti status.</b> Mesin berpindah ke status berikutnya, lalu kembali ke langkah 1, kecuali jika sudah mencapai accept atau reject.</li>
+  </ol>
+
+  <div class="callout warn">
+    <p><strong>Contoh dalam bahasa sehari-hari:</strong> aturan "pembalik bit" berbunyi: <i>lihat 0 → tulis 1, geser kanan. Lihat 1 → tulis 0, geser kanan. Lihat kotak kosong → selesai.</i> Hanya tiga baris, tapi itu sudah satu program lengkap. Coba jalankan di simulator berikut.</p>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<section id="simulator">
+  <span class="eyebrow">04 / Simulator interaktif</span>
+  <h2>Lihat mesinnya bekerja</h2>
+  <p>Pilih sebuah mesin, ubah isi pitanya kalau mau, lalu tekan <b>Langkah</b> untuk maju satu langkah, atau <b>Jalankan</b> agar jalan sendiri. Baris yang menyala di tabel adalah aturan yang <i>akan</i> dipakai berikutnya.</p>
+
+  <div class="sim" id="sim">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="desc" id="desc"></div>
+
+    <div class="tape" id="simTape" aria-live="polite"></div>
+    <div class="ptr">▲ kepala</div>
+
+    <div class="hud">
+      <div class="pill">Status<b id="hudState">q0</b></div>
+      <div class="pill">Langkah<b id="hudSteps">0</b></div>
+      <div class="pill status" id="hudStatus">Siap dijalankan.</div>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="inp" maxlength="24" inputmode="numeric" aria-label="Isi pita (hanya 0 dan 1)" placeholder="mis. 0011">
+      <button class="btn" id="btnSet">Pasang ke pita</button>
+      <button class="btn primary" id="btnStep">Langkah</button>
+      <button class="btn" id="btnRun">Jalankan</button>
+      <button class="btn" id="btnReset">Ulang</button>
+      <label>Lambat <input type="range" id="speed" min="1" max="10" value="5"> Cepat</label>
+    </div>
+
+    <div class="rules-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>Baca</th><th>Tulis</th><th>Gerak</th><th>Status baru</th></tr></thead>
+        <tbody id="rules"></tbody>
+      </table>
+    </div>
+    <p class="note">Simbol <code>⊔</code> berarti kotak kosong. Gerak: L = kiri, R = kanan, S = diam. Jika tidak ada aturan yang cocok, mesin menolak.</p>
+  </div>
+</section>
+
+<!-- KENAPA PENTING -->
+<section id="pentingnya">
+  <span class="eyebrow">05 / Kenapa penting</span>
+  <h2>Mengapa Turing Machine penting di dunia IT?</h2>
+  <div class="grid">
+    <div class="card"><span class="ico">⚙</span><h3>Definisi "algoritma"</h3><p>Sebelum Turing, "algoritma" hanyalah istilah intuitif. Turing Machine memberinya definisi yang tepat dan bisa dibuktikan secara matematis.</p></div>
+    <div class="card"><span class="ico">∞</span><h3>Tesis Church-Turing</h3><p>Pandangan bahwa semua yang bisa dihitung secara mekanis juga bisa dihitung oleh Turing Machine. Ini <i>tesis</i> yang diterima luas, bukan teorema yang dibuktikan.</p></div>
+    <div class="card"><span class="ico">💻</span><h3>Model komputer modern</h3><p>Pita mirip memori, kepala mirip prosesor, tabel aturan mirip program. Karena itu Turing Machine jadi pegangan para ilmuwan komputer.</p></div>
+    <div class="card"><span class="ico">🚧</span><h3>Batas komputasi</h3><p>Turing membuktikan ada masalah yang <i>tidak mungkin</i> diselesaikan komputer mana pun, misalnya <b>Halting Problem</b>.</p></div>
+  </div>
+
+  <h3>Universal Turing Machine: cikal bakal komputer serba guna</h3>
+  <p>Turing juga menunjukkan bahwa ada satu mesin istimewa yang bisa <i>menirukan mesin lain</i> hanya dengan membaca deskripsi mesin itu di pitanya. Inilah gagasan <b>program tersimpan</b>: satu perangkat keras yang bisa menjalankan program apa pun. Laptop dan ponselmu bekerja dengan prinsip itu.</p>
+
+  <div class="callout">
+    <p><strong>Halting Problem dalam satu kalimat:</strong> tidak ada program yang bisa memeriksa program lain dan selalu menjawab dengan benar, "apakah program ini akan berhenti atau berputar selamanya?" Ini salah satu hasil paling terkenal di ilmu komputer.</p>
+  </div>
+</section>
+
+<!-- DECIDABLE -->
+<section id="decidable">
+  <span class="eyebrow">06 / Hasil akhir mesin</span>
+  <h2>Decidable vs Recognizable</h2>
+  <p>Saat sebuah Turing Machine diberi input, ada tiga kemungkinan: ia <b>menerima</b>, ia <b>menolak</b>, atau ia <b>berputar selamanya</b>. Kemungkinan ketiga inilah yang membedakan dua kelas masalah.</p>
+
+  <div class="compare">
+    <div class="card a">
+      <span class="tag">Decidable (recursive)</span>
+      <h3>"Selalu ada jawaban"</h3>
+      <p>Ada Turing Machine yang <b>pasti berhenti</b> untuk setiap input, lalu menjawab ya atau tidak.</p>
+      <ul>
+        <li>Contoh: apakah suatu bilangan genap? Apakah sebuah kata palindrom?</li>
+        <li>Analogi: menanyakan jam kepada orang yang pasti menjawab.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <span class="tag">Recognizable (recursively enumerable)</span>
+      <h3>"Ya pasti, tidak mungkin diam"</h3>
+      <p>Ada Turing Machine yang <b>menerima semua input yang benar</b>. Untuk input yang salah, mesin boleh menolak atau <b>berputar selamanya</b>.</p>
+      <ul>
+        <li>Contoh: Halting Problem. Jika program berhenti, kita bisa mengetahuinya. Jika tidak, kita menunggu tanpa kepastian.</li>
+        <li>Analogi: mencari kunci di rumah. Kalau ketemu, jelas. Kalau belum ketemu, kamu tidak tahu apakah harus lanjut mencari.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="venn" aria-label="Decidable adalah bagian dari recognizable">
+    <div class="outer">
+      <strong>Recognizable</strong><small>mesin pasti menerima yang benar</small>
+      <div class="inner"><strong>Decidable</strong><small>mesin pasti berhenti untuk semua input</small></div>
+    </div>
+  </div>
+
+  <p>Jadi <b>setiap masalah decidable pasti recognizable</b>, tapi tidak sebaliknya. Hubungan penting lainnya: sebuah masalah decidable jika dan hanya jika <i>masalah itu sendiri</i> dan <i>kebalikannya</i> sama-sama recognizable.</p>
+  <p>Mau melihat mesin yang berputar selamanya? Buka simulator, pilih mesin <b>"Pencari 1 (bisa loop)"</b>, dan beri input tanpa angka 1, misalnya <code>000</code>.</p>
+  <a class="btn" href="#simulator" id="goLoop">Coba mesin yang loop</a>
+</section>
+
+<!-- TURING TEST -->
+<section id="turing-test">
+  <span class="eyebrow">07 / Turing Test</span>
+  <h2>Apa itu Turing Test?</h2>
+  <p>Ini ide Alan Turing yang <b>berbeda</b> dari Turing Machine. Pada tahun 1950 ia menulis makalah "Computing Machinery and Intelligence" dan mengajukan pertanyaan: <i>"Bisakah mesin berpikir?"</i> Karena kata "berpikir" sulit didefinisikan, ia mengusulkan permainan sebagai gantinya, yang disebut <b>imitation game</b>.</p>
+
+  <div class="tt">
+    <div class="box"><span class="big">🧑‍⚖️</span><b>Penanya</b><br><span class="muted">hanya bisa mengobrol lewat teks</span></div>
+    <div class="arrow">⇄</div>
+    <div class="side">
+      <div class="box"><span class="big">🧑</span><b>Manusia</b></div>
+      <div class="box"><span class="big">🤖</span><b>Mesin</b></div>
+    </div>
+  </div>
+
+  <p>Penanya mengobrol lewat teks dengan dua pihak tersembunyi, satu manusia dan satu mesin. Setelah beberapa waktu, ia harus menebak mana yang mesin. <b>Jika penanya tidak bisa membedakannya secara konsisten, mesin dianggap lulus.</b></p>
+
+  <div class="chat" aria-label="Contoh percakapan">
+    <div><span class="who c">PENANYA</span> Kalau kamu bisa pergi ke mana saja hari ini, ke mana?</div>
+    <div><span class="who">PIHAK A</span> Pantai, kayaknya. Tapi saya bakal lupa pakai sunscreen. 😅</div>
+    <div><span class="who">PIHAK B</span> Saya akan memilih tempat dengan pemandangan indah dan suasana tenang.</div>
+    <div class="muted" style="margin:0">Mana yang manusia? Jika kamu ragu, itulah inti tesnya.</div>
+  </div>
+
+  <h3>Kritik dan batasannya</h3>
+  <ul>
+    <li>Tes ini mengukur kemampuan <i>meniru</i> percakapan manusia, bukan bukti bahwa mesin benar-benar memahami.</li>
+    <li>Filsuf John Searle menggambarkannya lewat argumen <b>Chinese Room</b>: mengikuti aturan tidak sama dengan mengerti.</li>
+    <li>Di era chatbot modern, perdebatan soal apakah dan bagaimana tes ini masih relevan terus berlanjut.</li>
+  </ul>
+
+  <div class="callout warn">
+    <p><strong>Jangan tertukar:</strong> <i>Turing Machine</i> adalah model komputasi. <i>Turing Test</i> adalah uji kecerdasan mesin. Tokohnya sama, konsepnya berbeda.</p>
+  </div>
+</section>
+
+<!-- KUIS -->
+<section id="kuis">
+  <span class="eyebrow">08 / Uji pemahaman</span>
+  <h2>Kuis singkat</h2>
+  <div class="quiz">
+    <div id="quizBox"></div>
+    <p>Skor: <span class="score" id="score">0 / 0</span> <button class="btn" id="quizReset" style="margin-left:10px">Ulangi kuis</button></p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Dibuat oleh <b>[Nama Kamu]</b> · Penjelasan Turing Machine untuk semua orang</div>
+    <div><a href="#atas">Kembali ke atas ↑</a></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var BL = '_';
+  var show = function(s){ return s === BL ? '⊔' : s; };
+
+  /* ---------- hero tape (dekoratif) ---------- */
+  (function(){
+    var el = document.getElementById('heroTape');
+    var data = ['1','0','1','1','0','_','_','_','_','_','_','_','_','_'];
+    el.innerHTML = '';
+    data.forEach(function(s,i){
+      var d = document.createElement('div');
+      d.className = 'cell' + (s === BL ? ' blank' : '') + (i === 2 ? ' head' : '');
+      d.textContent = show(s);
+      el.appendChild(d);
+    });
+    var pos = 2, flipped = {};
+    setInterval(function(){
+      var cells = el.children;
+      if (pos < 5) {
+        cells[pos].classList.remove('head');
+        var v = data[pos] === '1' ? '0' : '1';
+        data[pos] = v; cells[pos].textContent = v;
+        cells[pos].classList.add('flash');
+        pos++;
+        cells[pos].classList.add('head');
+      } else {
+        cells[pos].classList.remove('head');
+        pos = 0;
+        cells[pos].classList.add('head');
+      }
+    }, 1100);
+  })();
+
+  /* ---------- definisi mesin ---------- */
+  var MACHINES = {
+    flip: {
+      title: 'Pembalik bit', kind: 'transform', input: '10110',
+      desc: 'Membalik setiap angka: 0 menjadi 1, 1 menjadi 0. Hasilnya ada di pita ketika mesin selesai.',
+      rules: {
+        q0: {'0':['1','R','q0'], '1':['0','R','q0'], '_':['_','S','accept']}
+      }
+    },
+    inc: {
+      title: 'Tambah satu (biner)', kind: 'transform', input: '1011',
+      desc: 'Menambah 1 pada bilangan biner. Mesin berjalan ke ujung kanan, lalu mundur sambil mengubah 1 menjadi 0 sampai menemukan 0 untuk dijadikan 1.',
+      rules: {
+        q0: {'0':['0','R','q0'], '1':['1','R','q0'], '_':['_','L','q1']},
+        q1: {'1':['0','L','q1'], '0':['1','S','accept'], '_':['1','S','accept']}
+      }
+    },
+    eq: {
+      title: 'Pengenal 0ⁿ1ⁿ', kind: 'decide', input: '0011',
+      desc: 'Menerima string yang berisi n buah 0 diikuti n buah 1 (misalnya 01, 0011, 000111). Caranya: coret satu 0 (jadi X), cari 1 pertama dan coret (jadi Y), ulangi.',
+      rules: {
+        q0: {'0':['X','R','q1'], 'Y':['Y','R','q3'], '_':['_','S','accept']},
+        q1: {'0':['0','R','q1'], 'Y':['Y','R','q1'], '1':['Y','L','q2']},
+        q2: {'0':['0','L','q2'], 'Y':['Y','L','q2'], 'X':['X','R','q0']},
+        q3: {'Y':['Y','R','q3'], '_':['_','S','accept']}
+      }
+    },
+    loop: {
+      title: 'Pencari 1 (bisa loop)', kind: 'decide', input: '0001',
+      desc: 'Berjalan ke kanan mencari angka 1. Jika ketemu, mesin menerima. Jika tidak ada 1, mesin terus berjalan ke kotak kosong tanpa pernah berhenti. Inilah contoh mesin yang recognizable tapi tidak decidable.',
+      rules: {
+        q0: {'0':['0','R','q0'], '1':['1','S','accept'], '_':['_','R','q0']}
+      }
+    }
+  };
+  var ORDER = ['flip','inc','eq','loop'];
+  var RUN_LIMIT = 500;
+  var VIEW = 15; // jumlah kotak yang terlihat (ganjil)
+
+  /* ---------- state simulator ---------- */
+  var cur = 'flip';
+  var tape, head, state, steps, status, timer = null, lastWrite = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var elTape = $('simTape'), elRules = $('rules'), elState = $('hudState'),
+      elSteps = $('hudSteps'), elStatus = $('hudStatus'), elInp = $('inp'),
+      btnRun = $('btnRun'), btnStep = $('btnStep');
+
+  function sanitize(v){ return String(v).replace(/[^01]/g,'').slice(0,24); }
+
+  function load(input){
+    tape = {};
+    for (var i = 0; i < input.length; i++) tape[i] = input[i];
+    head = 0; state = 'q0'; steps = 0; status = 'ready'; lastWrite = null;
+    stop();
+    render();
+  }
+
+  function read(){ return tape.hasOwnProperty(head) ? tape[head] : BL; }
+
+  function currentRule(){
+    if (status !== 'ready' && status !== 'running') return null;
+    var m = MACHINES[cur].rules[state];
+    return m && m[read()] ? m[read()] : null;
+  }
+
+  function tapeResult(){
+    var keys = Object.keys(tape).map(Number).filter(function(k){ return tape[k] !== BL; });
+    if (!keys.length) return '(kosong)';
+    var lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys), out = '';
+    for (var k = lo; k <= hi; k++) out += tape.hasOwnProperty(k) ? tape[k] : BL;
+    return out.replace(/_/g,'⊔');
+  }
+
+  function step(){
+    if (status === 'accepted' || status === 'rejected') return false;
+    var r = currentRule();
+    if (!r) {
+      status = 'rejected'; state = 'reject'; stop(); render(); return false;
+    }
+    tape[head] = r[0];
+    lastWrite = head;
+    if (r[1] === 'R') head++;
+    else if (r[1] === 'L') head--;
+    state = r[2];
+    steps++;
+    status = 'running';
+    if (state === 'accept') { status = 'accepted'; stop(); }
+    render();
+    return status === 'running';
+  }
+
+  function start(){
+    if (status === 'accepted' || status === 'rejected') return;
+    if (timer) return;
+    status = 'running';
+    btnRun.textContent = 'Jeda';
+    var delay = function(){ return 1100 - Number($('speed').value) * 100; };
+    var tick = function(){
+      if (steps >= RUN_LIMIT) {
+        status = 'limit'; stop(); render(); return;
+      }
+      var go = step();
+      if (go) timer = setTimeout(tick, delay());
+      else timer = null;
+    };
+    timer = setTimeout(tick, 0);
+  }
+
+  function stop(){
+    if (timer) { clearTimeout(timer); timer = null; }
+    btnRun.textContent = 'Jalankan';
+    if (status === 'running') status = 'ready';
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    // pita
+    var half = (VIEW - 1) / 2, html = '';
+    for (var i = head - half; i <= head + half; i++) {
+      var s = tape.hasOwnProperty(i) ? tape[i] : BL;
+      var cls = 'cell' + (s === BL ? ' blank' : '') + (i === head ? ' head' : '') + (i === lastWrite && steps > 0 ? ' flash' : '');
+      html += '<div class="' + cls + '">' + show(s) + '</div>';
+    }
+    elTape.innerHTML = html;
+
+    elState.textContent = state;
+    elSteps.textContent = steps;
+
+    var m = MACHINES[cur], msg;
+    if (status === 'accepted') {
+      msg = m.kind === 'transform'
+        ? '<b class="ok">Selesai.</b> Hasil di pita: <b>' + tapeResult() + '</b>'
+        : '<b class="ok">DITERIMA ✓</b> Input termasuk dalam bahasa mesin ini.';
+    } else if (status === 'rejected') {
+      msg = '<b class="no">DITOLAK ✗</b> Tidak ada aturan yang cocok, sehingga mesin berhenti dan menolak.';
+    } else if (status === 'limit') {
+      msg = '<b class="lim">Dihentikan setelah ' + RUN_LIMIT + ' langkah.</b> Mesin ini tampaknya <b>berputar selamanya</b>. Inilah beda recognizable dan decidable.';
+    } else if (steps === 0) {
+      msg = 'Siap dijalankan.';
+    } else {
+      msg = 'Mesin sedang bekerja…';
+    }
+    elStatus.innerHTML = msg;
+
+    // tabel aturan
+    var active = currentRule();
+    var rows = '';
+    var R = m.rules;
+    Object.keys(R).forEach(function(st){
+      Object.keys(R[st]).forEach(function(sym){
+        var r = R[st][sym];
+        var on = active && st === state && sym === read();
+        rows += '<tr' + (on ? ' class="active"' : '') + '><td>' + st + '</td><td>' + show(sym) + '</td><td>' + show(r[0]) + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>';
+      });
+    });
+    elRules.innerHTML = rows;
+
+    btnStep.disabled = (status === 'accepted' || status === 'rejected');
+    btnRun.disabled = btnStep.disabled;
+  }
+
+  function selectMachine(key){
+    cur = key;
+    var m = MACHINES[key];
+    $('desc').textContent = m.desc;
+    elInp.value = m.input;
+    var tabs = $('tabs').children;
+    for (var i = 0; i < tabs.length; i++)
+      tabs[i].setAttribute('aria-selected', tabs[i].dataset.key === key ? 'true' : 'false');
+    load(m.input);
+  }
+
+  /* ---------- event ---------- */
+  (function buildTabs(){
+    var box = $('tabs');
+    ORDER.forEach(function(k){
+      var b = document.createElement('button');
+      b.className = 'tab'; b.type = 'button'; b.setAttribute('role','tab');
+      b.dataset.key = k; b.textContent = MACHINES[k].title;
+      b.addEventListener('click', function(){ selectMachine(k); });
+      box.appendChild(b);
+    });
+  })();
+
+  elInp.addEventListener('input', function(){ elInp.value = sanitize(elInp.value); });
+  elInp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { load(sanitize(elInp.value)); } });
+  $('btnSet').addEventListener('click', function(){ load(sanitize(elInp.value)); });
+  btnStep.addEventListener('click', function(){ stop(); step(); });
+  btnRun.addEventListener('click', function(){ if (timer) { stop(); render(); } else start(); });
+  $('btnReset').addEventListener('click', function(){ load(sanitize(elInp.value)); });
+  $('goLoop').addEventListener('click', function(){
+    selectMachine('loop'); elInp.value = '000'; load('000');
+  });
+
+  selectMachine('flip');
+
+  /* ---------- kuis ---------- */
+  var QUIZ = [
+    {q:'Siapa yang memperkenalkan Turing Machine, dan kapan?',
+     o:['Alan Turing, 1936','John von Neumann, 1945','Alan Turing, 1950','Alonzo Church, 1960'], a:0,
+     e:'Turing memperkenalkannya pada 1936. Tahun 1950 adalah waktu ia mengusulkan Turing Test.'},
+    {q:'Bagian mana dari Turing Machine yang berfungsi seperti "program"?',
+     o:['Pita','Kepala','Tabel aturan (transisi)','Kotak kosong'], a:2,
+     e:'Tabel aturan menentukan apa yang dilakukan mesin untuk setiap kombinasi status dan simbol.'},
+    {q:'Mesin untuk bahasa decidable memiliki sifat…',
+     o:['Selalu berhenti untuk setiap input','Boleh loop selamanya untuk input yang ditolak','Hanya bekerja untuk input kosong','Tidak memerlukan pita'], a:0,
+     e:'Decidable berarti ada mesin yang pasti berhenti (menerima atau menolak) pada semua input.'},
+    {q:'Mesin yang berputar selamanya untuk sebagian input yang salah hanya menjamin bahasanya…',
+     o:['Decidable','Recognizable','Finite','Tidak dapat dihitung sama sekali'], a:1,
+     e:'Recognizable: input yang benar pasti diterima, tapi input yang salah boleh membuat mesin loop.'},
+    {q:'Apa yang diuji oleh Turing Test?',
+     o:['Kecepatan prosesor','Kapasitas memori','Apakah mesin bisa meniru percakapan manusia hingga tak terbedakan','Apakah program memiliki bug'], a:2,
+     e:'Turing Test menilai apakah penanya bisa membedakan mesin dari manusia lewat percakapan teks.'}
+  ];
+  var answered = 0, correct = 0;
+  function renderQuiz(){
+    answered = 0; correct = 0;
+    var box = $('quizBox'); box.innerHTML = '';
+    QUIZ.forEach(function(item, qi){
+      var wrap = document.createElement('div'); wrap.className = 'qbox';
+      var p = document.createElement('p'); p.className = 'q'; p.textContent = (qi+1) + '. ' + item.q;
+      var opts = document.createElement('div'); opts.className = 'opts';
+      var ex = document.createElement('div'); ex.className = 'explain'; ex.textContent = item.e;
+      var buttons = [];
+      item.o.forEach(function(text, oi){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = text;
+        b.addEventListener('click', function(){
+          buttons.forEach(function(x){ x.disabled = true; });
+          if (oi === item.a) { b.classList.add('right'); correct++; }
+          else { b.classList.add('wrong'); buttons[item.a].classList.add('right'); }
+          ex.style.display = 'block';
+          answered++;
+          $('score').textContent = correct + ' / ' + QUIZ.length + (answered === QUIZ.length ? '  (selesai)' : '');
+        });
+        buttons.push(b); opts.appendChild(b);
+      });
+      wrap.appendChild(p); wrap.appendChild(opts); wrap.appendChild(ex);
+      box.appendChild(wrap);
+    });
+    $('score').textContent = '0 / ' + QUIZ.length;
+  }
+  $('quizReset').addEventListener('click', renderQuiz);
+  renderQuiz();
+})();
+</script>
+</body>
+</html>
